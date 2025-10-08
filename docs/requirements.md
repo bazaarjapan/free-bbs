@@ -1,19 +1,21 @@
-# お知らせ掲示板 要件定義（requirements.md）
+# お知らせ掲示板 要件定義（無料版対応 / requirements.md）
 
-## 1. 目的 / 背景
+## 1. 目的
 
-GitHub リポジトリから **Vercel にデプロイするだけで動作**する、シンプルな社内/コミュニティ向け「お知らせ掲示板」を提供する。
-掲示板は**閲覧は全員可**、**投稿・編集は管理者のみ**。トップには**最新10件**を強調表示し、**30日以内**に作成（公開）された投稿には **「New!」** バッジを自動付与する。投稿エディタは太字/斜体/見出し/箇条書き/リンク/画像挿入などの**基本機能**を備える。
+GitHub から Vercel（Hobby プラン）へ**連携デプロイするだけで動く**、シンプルなお知らせ掲示板。
+**閲覧は全員可**、**投稿は管理者のみ**。ページ上部に**最新10件**を表示し、**30日以内の投稿に「New!」**を自動付与。
+**データベースは不要**。投稿本文（サニタイズ済みHTML）とメタデータを **Vercel Blob** に JSON として保存し、画像も Blob に保存する。
+
+> 参考：Vercel Blob は Hobby プランで **月あたり 1GB ストレージ / 10GB 転送 / 1万 Simple Ops / 2000 Advanced Ops が含まれる**（超過時は Hobby では使えなくなり翌30日リセット）([Vercel][1])
 
 ---
 
-## 2. 用語定義
+## 2. 用語
 
-* **投稿**: お知らせ本文。タイトル、本文、作成日時、公開状態などを持つ。
-* **管理者**: ログイン済みで投稿の作成/編集/削除が可能なユーザー。
-* **一般ユーザー**: ログイン不要。閲覧のみ可能。
+* **投稿**: タイトル、本文（HTML）、公開日時、ステータス（draft/published）等を持つレコード（JSON）。
+* **管理者**: 共有パスワードでログインし、投稿の作成/編集/削除ができるユーザー。
 * **最新10件**: `publishedAt` 降順の上位10件。
-* **New! バッジ対象**: `publishedAt` が「現在時刻 - 30日」以降の投稿。
+* **New!**: `publishedAt` が現在から30日以内の投稿に表示。
 
 ---
 
@@ -21,284 +23,229 @@ GitHub リポジトリから **Vercel にデプロイするだけで動作**す�
 
 ### Must（必須）
 
-* Next.js（App Router）で実装し、Vercel へ GitHub 連携デプロイで稼働。
-* 一般ユーザーは一覧・詳細の閲覧のみ（投稿不可）。
-* 管理者のみが**作成/編集/削除**できる管理画面を提供。
-* トップに**最新10件**のリストを表示（タイトル、日付、バッジ、簡易抜粋）。
-* 30日以内の投稿に**New!** バッジを表示。
-* 投稿エディタ：見出し、太字、斜体、下線、箇条書き（番号/ドット）、リンク（URL貼付/編集）、画像アップロード、Undo/Redo、プレーンテキスト貼付。
-* 画像アップロードのストレージを提供（Vercel Blob 利用）。
-* サーバー側で**HTMLサニタイズ**（XSS対策）。
-* 管理画面は**パスワード認証**で保護（共有の管理者パスワード。環境変数管理）。
-* 型/入力バリデーション（タイトル/本文/画像の MIME・サイズ等）。
+* Next.js（App Router, TypeScript）で実装。GitHub→Vercel 連携のみで稼働。
+* 一般ユーザー：一覧/詳細の閲覧のみ。
+  管理者：作成/編集/削除。
+* トップ上部に**最新10件**。各項目はタイトル、日付、抜粋、（該当時）**New!** バッジ。
+* **エディタ**（Tiptap/Quill 等）：見出し、太字、斜体、下線、箇条書き、リンク挿入、画像アップロード、Undo/Redo。
+* **保存先は Vercel Blob のみ**：
+
+  * 投稿本文＋メタ：`application/json` で保存。
+  * 画像：PNG/JPEG/WebP/GIF を保存。
+* **サーバー側サニタイズ**（XSS 対策）後の HTML を保存。
+* 管理画面は**共有パスワード**＋**セッションCookie**で保護（`iron-session` 等）。
+* 画像と JSON の**MIME/サイズ検証**、入力バリデーション（`zod`）。
 
 ### Should（望ましい）
 
-* 投稿の**下書き**と**公開**の概念（公開のみ一般に表示）。
-* 一覧の**ページネーション/アーカイブ**。
-* OGP/メタタグ（タイトル・説明・サムネイル）対応。
-* アクセシビリティ（キーボード操作、コントラスト、画像の代替テキスト）。
-* 404/500 の簡易エラーページ。
+* 下書き/公開の概念、公開のみ表示。
+* 一覧ページネーション（例：20件/ページ）。
+* OGP/メタタグ、アクセシビリティ、404/500 ページ。
+* SSR/ISR でキャッシュ最適化（無料枠のオペレーション節約）。
 
 ### Won’t（今回対象外）
 
-* コメント、いいね、タグ、全文検索（必要になれば将来拡張）。
-* 外部SaaSログイン（GitHub OAuth 等）。※今回は**共有パスワード方式**で最小構成。
+* コメント、いいね、外部認証（GitHub OAuth等）、全文検索。
 
 ---
 
-## 4. 想定ユーザー / 権限
+## 4. 画面
 
-| 機能          | 未ログイン | 管理者 |
-| ----------- | ----: | --: |
-| 投稿一覧/詳細の閲覧  |     ○ |   ○ |
-| 最新10件の表示    |     ○ |   ○ |
-| 管理画面アクセス    |     × |   ○ |
-| 投稿の作成/編集/削除 |     × |   ○ |
-| 画像アップロード    |     × |   ○ |
-
----
-
-## 5. 画面要件（ワイヤーフレーム概要）
-
-### 5.1 トップ / 一覧（`/`）
-
-* **ヘッダー**：サイト名「お知らせ」、管理者ログイン/ログアウトリンク。
-* **最新10件セクション（上部）**：タイトル、`YYYY-MM-DD`、`New!`（条件該当時）、抜粋（先頭120字程度）、詳細へのリンク。
-* **全件一覧（下部）**：ページネーション（例：20件/ページ）、検索は今回無し。
-* **New! バッジ**：バッジには `aria-label="30日以内の新着"` を付与。
-
-### 5.2 詳細（`/posts/[id or slug]`）
-
-* タイトル、公開日、本文（画像/リンク含む）。
-* OGP 画像（あれば先頭画像/または既定サムネ）。
-* 管理者は同ページから**編集**に遷移できるリンク表示。
-
-### 5.3 管理ログイン（`/admin/login`）
-
-* パスワード入力フォームのみ。
-* 成功時はセッションCookieを発行して `/admin` に遷移。
-
-### 5.4 管理ダッシュボード（`/admin`）
-
-* 投稿一覧（公開/下書き、更新日時、編集/削除ボタン）。
-* **新規作成**ボタン。
-
-### 5.5 投稿作成/編集（`/admin/posts/new`、`/admin/posts/[id]/edit`）
-
-* **タイトル**（必須、1〜80文字）、**本文エディタ**（必須）、**公開状態**（公開/下書き）、**保存**、**公開**、**プレビュー**。
-* **画像アップロード**（ドラッグ&ドロップ/ボタン選択、複数可、上限サイズ/拡張子制限）。
-* **リンク挿入**（URL検証、`rel="noopener noreferrer"` 付与）。
-* **自動保存**（Should）または保存ボタン押下のみ（Must）。
+* **トップ `/`**：ヘッダー、管理ログインリンク、**最新10件**（上部）、続いてアーカイブ一覧（ページネーション）。
+  New! バッジは `aria-label="30日以内の新着"` を付与。
+* **詳細 `/posts/[slug]`**：タイトル、日付、本文（画像/リンク含む）。管理者には編集導線。
+* **管理ログイン `/admin/login`**：パスワードフォーム。
+* **管理ダッシュボード `/admin`**：投稿リスト（公開/下書き、更新日時、編集/削除）。
+* **作成/編集 `/admin/posts/new|[id]/edit`**：タイトル、エディタ、公開状態、画像アップロード、プレビュー。
 
 ---
 
-## 6. 機能要件詳細
+## 5. 構成 / ストレージ設計（DB 不要）
 
-### 6.1 認証・認可
+### 5.1 物理配置（Blob のパス構造）
 
-* 方式：**共有管理者パスワード** + **署名付きセッションCookie**（`httpOnly`、`secure`、`SameSite=Lax|Strict`）。
+* `blobs/posts/{id}.json` … 投稿本体（サニタイズ済みHTML＋メタ）
+* `blobs/posts/index.json` … **インデックス**（一覧/最新10件を高速表示）
+* `blobs/images/{postId}/{random}.ext` … 画像
 
-  * 例：`iron-session` 等を想定（実装ライブラリは変更可）。
-* 管理者パスワードは環境変数 `ADMIN_PASSWORD` に保存。
-* セッション暗号鍵は `SESSION_PASSWORD`（十分な長さ）で管理。
-* CSRF 対策：POST/PUT/DELETE は CSRF トークン検証 or Origin/Referer チェック。
+> Hobby プランの含有量（1GB ストレージ / 10GB 転送 / Ops 上限）を考慮し、一覧は `index.json` のみを読む。**`list()` の乱用を避ける**ことで Advanced Ops を節約する。([Vercel][1])
 
-### 6.2 投稿管理
+### 5.2 `index.json` のフォーマット（例）
 
-* 新規作成、編集、削除（管理者のみ）。
-* 状態：`draft` / `published`。公開のみ一般に表示。
-* スラッグ自動生成（`yyyyMMdd-title-like` など）※URL衝突時はサフィックス。
-* 抜粋は本文の先頭テキストからHTML除去して自動生成（最大120字）。
+```json
+{
+  "version": 3,
+  "updatedAt": "2025-01-01T12:34:56.000Z",
+  "items": [
+    {
+      "id": "uuid",
+      "slug": "20250101-hatsuuri",
+      "title": "初売りのお知らせ",
+      "excerpt": "本文先頭から120字…",
+      "status": "published",
+      "publishedAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T12:00:00.000Z"
+    }
+  ]
+}
+```
 
-### 6.3 一覧/表示
+### 5.3 更新戦略
 
-* トップ上部に**最新10件（publishedのみ）**をデフォルト表示。
-* **New! バッジ**：`Date.now() - publishedAt < 30 * 24h` を満たす場合に表示（サーバー計算でもクライアント計算でも可。表示の正確性優先の場合はサーバーで計算）。
-* アーカイブ：公開投稿のページネーション付き一覧。
+* 投稿作成/編集/削除時にサーバーで
 
-### 6.4 エディタ機能
-
-* 基本機能：見出し（H2/H3）、太字、斜体、下線、打消し、コード（インライン）、引用、番号/箇条書き、リンク挿入、画像挿入、Undo/Redo、クリア。
-* 画像：**Vercel Blob** にアップロード。
-
-  * 制限：PNG/JPEG/WebP/GIF、**最大5MB/枚**、1投稿あたり**最大10枚**（初期値。環境変数で調整可）。
-  * 代替テキスト入力を必須にし、`<img alt="...">` を付与。
-* ペースト時のURLは自動リンク化（`target="_blank"`、`rel="noopener noreferrer"`）。
-* セキュリティ：サーバーで**サニタイズ（DOMPurify 等）**し、許可タグ/属性のみ保存。
-
-### 6.5 非同期API
-
-* 画像アップロードは**管理者セッション必須**の API 経由で行い、クライアントから直接 Blob 書き込みトークンを取得しない設計でも良い（どちらでも可）。
-* 投稿の作成/編集/削除 API は **認可** と **入力バリデーション** を必須にする。
-
----
-
-## 7. 非機能要件
-
-* **デプロイ**：Vercel（Node.js 20）。GitHub 連携のプッシュで自動デプロイ。
-* **可用性/スケール**：サーバレス（Route Handlers）でピークアクセスにも自動スケール。
-* **性能**：LCP 2.5s 以内（初期目標）。画像は `<Image>` で最適化。
-* **セキュリティ**：XSS/CSRF対策、CSP ヘッダ（`img-src` に Blob CDN 追加）、依存パッケージの定期更新。
-* **アクセシビリティ**：WCAG AA 準拠目標。フォームのラベル/エラーメッセージ、フォーカス可視化。
-* **ログ/監視**：Vercel のログでエラー監視。必要に応じて Sentry 等は将来検討。
-* **バックアップ**：DB スナップショットは提供基盤（Vercel Postgres）に準拠。
+  1. 対象 `posts/{id}.json` を書き込み →
+  2. `index.json` を読み込み→該当要素を追加/更新/除去→**丸ごと書き戻し**。
+* **楽観ロック**：`index.json.version` をインクリメント。保存時に差異があれば再読み込み・再適用してリトライ（自前のバージョン比較で衝突吸収）。
+* 一般閲覧は **`index.json` のみ**を読んで描画（詳細は個別 JSON を取得）。
 
 ---
 
-## 8. 技術スタック / アーキテクチャ
+## 6. 認証/セキュリティ
 
-* **フロント**：Next.js（App Router・Server Components）、TypeScript、CSS（任意で Tailwind）。
-* **サーバ/API**：Next.js Route Handlers（`runtime: "nodejs"`）。
-* **DB**：**Vercel Postgres + Prisma**（永続化）。
-* **ストレージ**：**Vercel Blob**（画像）。
-* **認証**：`iron-session`（署名付きCookie）。
-* **バリデーション**：`zod`（サーバー側中心）。
-* **サニタイズ**：`isomorphic-dompurify` など。
-
-> メモ：Prisma は Edge 互換に制約があるため、**API ルートは Node.js ランタイム固定**とする。
+* **共有管理者パスワード**：`ADMIN_PASSWORD`（環境変数）。
+* **セッション**：`iron-session` で署名付き Cookie（`httpOnly`、`secure`、`SameSite=Lax|Strict`）。
+* **CSRF 対策**：管理系 POST/PUT/DELETE で CSRF トークン or Origin/Referer チェック。
+* **サニタイズ**：`isomorphic-dompurify` などで許可タグ最小化（`p,h2,h3,strong,em,u,s,a[href],ul,ol,li,blockquote,img[src|alt|width|height],code` 等）。
+* **CSP**：`default-src 'self'; img-src 'self' data: https://*.vercel-storage.com; frame-ancestors 'none'; upgrade-insecure-requests;`（必要に応じ調整）。
 
 ---
 
-## 9. データモデル（論理設計）
+## 7. エディタ
 
-* `posts`
-
-  * `id` (UUID)
-  * `slug` (string, unique)
-  * `title` (string, 1–80)
-  * `contentHtml` (text) ※サーバーサニタイズ済みHTML
-  * `excerpt` (string, 0–160) ※自動生成
-  * `status` (`draft` | `published`)
-  * `publishedAt` (timestamp, nullable ※draft時)
-  * `createdAt` (timestamp)
-  * `updatedAt` (timestamp)
-* `images`
-
-  * `id` (UUID)
-  * `postId` (FK → posts.id, nullable ※未保存ドラフト一時保持の戦略は実装側で調整)
-  * `url` (string)
-  * `alt` (string, 1–120)
-  * `width` (int, optional)
-  * `height` (int, optional)
-  * `createdAt` (timestamp)
+* ライブラリ：**Tiptap**（StarterKit＋Link＋Image）または **Quill**。
+* 画像アップロード：**Vercel Blob** の **Client Uploads**（大きなファイルへ推奨）または **Server Uploads** を採用。Client Upload は**トークンをサーバーで発行してから直接 Blob へ送る**仕組み。([Vercel][2])
+* 画像バリデーション：MIME（png/jpeg/webp/gif）、**最大 5MB/枚**、Alt 必須。
+* URL 挿入時は `target="_blank" rel="noopener noreferrer"`。
 
 ---
 
-## 10. API 仕様（概要）
+## 8. API（Route Handlers）
 
-* `GET /api/posts?limit=&page=`：公開投稿のページネート取得（トップでは `limit=10` で最新10件）。
-* `GET /api/posts/[slug]`：公開投稿詳細。
-* `POST /api/admin/login`：管理ログイン（パスワード検証→セッションCookie発行）。
-* `POST /api/admin/logout`：セッションクリア。
-* `POST /api/admin/posts`：新規作成（draft/published）。
-* `PUT /api/admin/posts/[id]`：更新。
-* `DELETE /api/admin/posts/[id]`：削除。
-* `POST /api/admin/images`：画像アップロード（MIME/サイズ検証→Blob 保存→URL返却）。
+* `GET /api/posts?limit=&page=` … `index.json` から公開投稿をページネート返却（トップは `limit=10`）。
+* `GET /api/posts/[slug]` … `posts/{id}.json` 読み込み。
+* `POST /api/admin/login` / `POST /api/admin/logout` … 認証。
+* `POST /api/admin/posts` … 新規作成（`posts/{id}.json` 作成 → `index.json` 反映）。
+* `PUT /api/admin/posts/[id]` … 更新（同上）。
+* `DELETE /api/admin/posts/[id]` … 削除（`status=deleted` → `index.json` 除外 → 実ファイル削除は `del()`）。
+* `POST /api/admin/images` … 画像アップロード（Client Upload のトークン発行 or Server Upload 転送）。
 
-**バリデーション（例）**
-
-* タイトル：必須、最大80文字。
-* 本文：必須（サニタイズ前の原文は保持しない）。
-* 画像：`image/png|jpeg|webp|gif`、最大 5MB、横幅/高さはメタから取得（任意）。
+> Blob の課金/上限は **Simple Ops（URL 直アクセス/HEAD）** と **Advanced Ops（put/copy/list 等）** でカウントされる。Hobby 範囲：**Simple 1万/月、Advanced 2000/月、データ転送 10GB/月、ストレージ 1GB/月**。([Vercel][1])
 
 ---
 
-## 11. バッジ表示ロジック（確定仕様）
+## 9. バッジ表示仕様（New!）
 
-* 判定基準：`now - publishedAt < 30 * 24 * 60 * 60 * 1000`
-* 表示文言：`New!`（視覚用）、`aria-label="30日以内の新着"`（支援技術用）
-* タイムゾーン：判定は UTC 基準で良い。表示はローカルタイム（クライアント）または Asia/Tokyo いずれかで統一。
-
----
-
-## 12. ルーティング
-
-* `/` … トップ + 最新10件 + アーカイブ一覧
-* `/posts/[slug]` … 詳細
-* `/admin/login` … 管理ログイン
-* `/admin` … ダッシュボード
-* `/admin/posts/new` … 新規作成
-* `/admin/posts/[id]/edit` … 編集
+* 判定：`Date.now() - publishedAt < 30 * 24 * 60 * 60 * 1000`（サーバーで判定、UI に boolean を渡す）。
+* ラベル：表示テキスト `New!`、`aria-label="30日以内の新着"`。
 
 ---
 
-## 13. 環境変数（Vercel）
+## 10. パフォーマンス/キャッシュ戦略（無料枠最適化）
+
+* 一覧/詳細は **ISR**（例：`revalidate: 60`）で HTML を再生成し、Blob への Advanced/Simple Ops を削減。
+* 画像は `<Image>` 最適化。
+* `index.json` は Cloud キャッシュ＋短い再検証。
+* 高頻度更新でなければ **Ops と転送量は Hobby 枠内**に収まる想定（運用で観測）。
+
+---
+
+## 11. データモデル（論理）
+
+* **`posts/{id}.json`（1 レコード = 1 ファイル）**
+
+  * `id`: UUID
+  * `slug`: 一意
+  * `title`: 1–80 文字
+  * `contentHtml`: サニタイズ済み HTML
+  * `excerpt`: 0–160 文字（サーバー生成）
+  * `status`: `draft` | `published`
+  * `publishedAt`: ISO8601（draft は null）
+  * `createdAt` / `updatedAt`: ISO8601
+  * `images`: [{ `url`, `alt`, `width`, `height` }]
+* **`index.json`**（§5.2 参照）
+
+---
+
+## 12. 環境変数（Vercel で設定）
 
 ```env
 # 認証
-ADMIN_PASSWORD=********            # 管理画面の共有パスワード（必須）
-SESSION_PASSWORD=****************  # セッションクッキー暗号鍵（32文字以上推奨）
+ADMIN_PASSWORD=********
+SESSION_PASSWORD=****************  # 32文字以上
 
-# DB（Vercel Postgres）
-POSTGRES_URL=...
-POSTGRES_PRISMA_URL=...
-POSTGRES_USER=...
-POSTGRES_PASSWORD=...
-POSTGRES_HOST=...
-POSTGRES_DATABASE=...
-
-# Blob（Vercel Blob）
-BLOB_READ_WRITE_TOKEN=...
-BLOB_PUBLIC_BASE_URL=...           # 必要に応じて
+# Vercel Blob
+BLOB_READ_WRITE_TOKEN=************  # 読み書きトークン（必須）
 ```
 
-> 初回デプロイ時に Vercel ダッシュボードで設定。Vercel Postgres / Blob は無料枠で開始可能。
+* Blob は **全プランで利用可能**。Hobby は前述の上限内で無料。([Vercel][1])
 
 ---
 
-## 14. セキュリティ要件
+## 13. セキュリティ要件
 
-* サニタイズ（サーバー）：許可タグの最小化（p, h2, h3, strong, em, u, s, a[href], ul/ol/li, blockquote, img[src|alt|width|height], code など）。
-* 画像：MIME 検証、サイズ上限、ウイルススキャンは今回対象外（必要なら外部サービス連携を将来検討）。
-* CSRF：管理系APIは CSRF トークン or SameSite Cookie + Origin チェック。
-* セッションCookie：`httpOnly`、`secure`（本番のみ）、`SameSite=Lax|Strict`。
-* CSP：`default-src 'self'; img-src 'self' data: https://*.vercel-storage.com; frame-ancestors 'none'; upgrade-insecure-requests;`（実装に合わせ調整）。
+* サニタイズ徹底、画像 MIME/サイズ検証、アップロードは**管理者セッション必須**。
+* CSRF／Origin チェック、Cookie 設定（本番は `secure` 有効）。
+* CSP 導入、依存パッケージ定期更新。
 
 ---
 
-## 15. SEO / メタ
+## 14. アクセプタンス基準（抜粋）
 
-* ページ毎に `<title>` と `<meta name="description">` を設定。
-* OGP：`og:title`、`og:description`、`og:image`（投稿先頭画像 or 既定OGP）。
-* サイトマップ `/sitemap.xml`（Should）。
-
----
-
-## 16. アクセプタンス基準（サンプル）
-
-* [ ] 未ログインで `/` にアクセスすると、公開済み投稿のみ表示される。
-* [ ] `/` 最上部に**最新10件**が表示される（降順・最大10件）。
-* [ ] 30日以内の投稿に **New!** バッジが表示され、31日目以降は表示されない。
-* [ ] 未ログインで `/admin` にアクセスすると、ログイン画面にリダイレクトされる。
-* [ ] 正しい `ADMIN_PASSWORD` でログインすると、ダッシュボードが表示される。
-* [ ] 管理者は新規投稿を作成し、**画像をアップロード**して本文に挿入できる。
-* [ ] 公開状態にすると一般ユーザーの一覧/詳細に表示され、下書きは表示されない。
-* [ ] 投稿を編集/削除できる（権限必須）。不正なCSRF/無権限は 403。
-* [ ] XSS となるスクリプト挿入がサニタイズで無効化される。
-* [ ] 画像の MIME/サイズ上限を超えるアップロードは拒否される。
+* [ ] 未ログインで `/` に公開済みのみ表示。
+* [ ] `/` 上部に**最新10件**（降順）。
+* [ ] 30日以内の投稿に **New!** バッジ。
+* [ ] 未ログインで `/admin` はログインへリダイレクト。
+* [ ] 正しいパスワードでログイン→ダッシュボード表示。
+* [ ] 管理者は新規投稿を**作成**し、**画像アップロード**して本文に挿入できる。
+* [ ] 公開→一般一覧/詳細に表示、下書きは非表示。
+* [ ] 編集/削除が可能。
+* [ ] スクリプト混入はサニタイズで無効化。
+* [ ] 画像サイズ上限・MIME 違反は拒否。
+* [ ] 連続投稿でも `index.json` の version 競合を解消して一貫性を保てる。
 
 ---
 
-## 17. 運用
+## 15. デプロイ手順（Hobby 限定）
 
-* デプロイ：`main` ブランチへの push で本番デプロイ（変更可）。
-* マイグレーション：Prisma の migrate により自動適用（CI/CD で `prisma migrate deploy`）。
-* バックアップ：Vercel Postgres の機能に準拠。重要データはエクスポート運用を別途検討。
+1. GitHub にリポジトリを用意し、Vercel で Import。
+2. プロジェクト設定 → **Environment Variables** に §12 の項目を追加。
+3. Vercel ダッシュボードで **Blob ストア**を作成（プロジェクトに紐づけ）。
+4. `main` に push → 自動デプロイ。
+5. 初回ログインは `/admin/login`。`ADMIN_PASSWORD` を入力。
 
----
-
-## 18. 将来拡張（任意）
-
-* GitHub / Google OAuth による個人アカウント認証 + 管理者ホワイトリスト。
-* タグ/カテゴリ、検索、RSS 配信、通知（Slack/Email/Webhook）。
-* 予約投稿、ピン留め、添付ファイル（PDFなど）対応。
-* 多言語化（i18n）。
+> 注：Hobby は上限到達時、当該機能は**30日リセットまで利用不可**。Blob の Hobby 含有量・動作は公式ドキュメント参照。([Vercel][1])
 
 ---
 
-### 付記：実装上の推奨（参考）
+## 16. 将来拡張（無料〜低コスト）
 
-* エディタは **Tiptap** または **Quill** を想定（クライアント側 dynamic import、`ssr: false`）。
-* 画像はアップロード時に**幅上限**（例：2000px）と**自動圧縮**を検討。
-* 一覧のキャッシュは ISR（例：`revalidate: 60`）＋管理操作時に**タグ無効化**や**再検証**で即時反映を考慮。
+* 投稿が増えて Blob の JSON 運用が苦しくなったら、**Neon（Postgres）** の**無料プラン**を Vercel 連携で導入して通常の RDB に移行可（Vercel Postgres は 2024–25 に Neon 連携へ移行）。([Neon][3])
+* あるいは **Upstash Redis**（無料枠あり）でメタデータの索引を保持するハイブリッド構成も可。([Upstash: Serverless Data Platform][4])
+
+---
+
+## 17. 参考（公式ドキュメント）
+
+* **Vercel Blob: 料金と上限（Hobby 含有量の数値）** ([Vercel][1])
+* **Vercel Blob: Client Uploads / Server Uploads** ([Vercel][2])
+* **Vercel × Neon（Vercel Postgres からの移行）** ([Neon][3])
+* **Neon（Vercel Marketplace の Postgres、Free プランあり）** ([Vercel][5])
+
+---
+
+### メモ（運用のコツ）
+
+* **`index.json` 制御**が運用の肝：一覧・最新10件はここから描画。
+* 投稿数が増えたら `index.json` を**「最新N件」＋「アーカイブ用の月次インデックス」**などに分割して Advanced Ops を節約。
+* ISR の再検証時間は**短すぎると Blob Ops が増える**ため、運用トラフィックに合わせて（例：60–300 秒）調整。
+
+---
+
+以上。これで **Vercel の無料枠だけ**で、要件（管理者のみ投稿・最新10件・New! バッジ・画像/リンク対応エディタ）を満たす掲示板を構築できます。必要があれば、この要件に合致した**ひな形（Next.js + Blob 構成）**の初期コードもお渡しします。
+
+[1]: https://vercel.com/docs/vercel-blob/usage-and-pricing "Vercel Blob Pricing"
+[2]: https://vercel.com/docs/vercel-blob/client-upload?utm_source=chatgpt.com "Client Uploads with Vercel Blob"
+[3]: https://neon.com/docs/guides/vercel-postgres-transition-guide?utm_source=chatgpt.com "Vercel Postgres Transition Guide - Neon Docs"
+[4]: https://upstash.com/pricing/redis?utm_source=chatgpt.com "Pricing"
+[5]: https://vercel.com/marketplace/neon?utm_source=chatgpt.com "Neon for Vercel"
