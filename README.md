@@ -1,36 +1,134 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# お知らせ掲示板
 
-## Getting Started
+社内・コミュニティ向けの「お知らせ掲示板」です。管理者だけが投稿を作成・編集・削除し、一般ユーザーは公開済みのお知らせを最新順で閲覧できます。データは Vercel Blob に保存でき、GitHub リポジトリと Vercel を連携させるだけで運用を開始できます。
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## 主な機能
+- トップページで最新 10 件を強調表示し、公開後 30 日以内の投稿には自動で `New!` バッジを付与
+- タイトル・本文・公開状態を管理できる管理ダッシュボードとリッチテキストエディタ（見出し・装飾・画像アップロード対応）
+- 共有パスワードによる管理者ログインと `iron-session` を用いたセッション管理
+- 投稿本文のサニタイズ、画像 MIME/サイズ検証、Blob ベースのストレージ（ローカル開発時は `.data/blob-store` に保存）
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 必要なもの
+- GitHub アカウント
+- Vercel アカウント（無料の Hobby プランで可）
+- Node.js 18 以上（ローカル開発時）
+- npm（推奨）
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## ローカル環境セットアップ
+1. **リポジトリを取得**
+   ```bash
+   git clone https://github.com/bazaarjapan/free-bbs.git
+   cd free-bbs
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+2. **依存パッケージをインストール**
+   ```bash
+   npm install
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. **環境変数を設定**  
+   プロジェクト直下に `.env.local` を作成し、以下を登録します。
+   ```env
+   ADMIN_PASSWORD=管理者ログイン用のパスワード（任意の強固な文字列）
+   SESSION_PASSWORD=32文字以上のランダム文字列（例：openssl rand -base64 48）
+   # BLOB_READ_WRITE_TOKEN は Vercel Blob を利用する場合のみ設定。
+   ```
+   > `SESSION_PASSWORD` が 32 文字未満だとエラーになります。必ず 32 文字以上にしてください。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. **開発サーバーを起動**
+   ```bash
+   npm run dev
+   ```
+   ブラウザで [http://localhost:3000](http://localhost:3000) を開くと掲示板が表示されます。  
+   画像は `.data/blob-store` に保存され、開発時のみ `/blob/...` 経由で配信されます。
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Vercel へのデプロイ手順（GitHub 連携）
+初心者向けに手順を細かく記載しています。
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **GitHub でリポジトリを作成**  
+   - 上記リポジトリを Fork するか、自分のアカウントへコピーしてください。
+
+2. **Vercel で新規プロジェクトを作成**  
+   1. [https://vercel.com/new](https://vercel.com/new) へアクセスし、GitHub を連携します。  
+   2. Import Project で先ほどのリポジトリを選択します。
+
+3. **環境変数を登録**  
+   プロジェクト作成ウィザードまたは Settings > Environment Variables から以下を追加してください。
+
+   | 変数名 | 説明 |
+   | --- | --- |
+   | `ADMIN_PASSWORD` | 管理者ログインに使う共有パスワード |
+   | `SESSION_PASSWORD` | 32 文字以上のランダム文字列 |
+   | `BLOB_READ_WRITE_TOKEN` | Vercel Blob で発行した Read/Write Token |
+
+   - Blob トークンは Vercel の「Storage」タブから Blob を作成して取得します。
+   - 本番運用では、`SESSION_PASSWORD` と `ADMIN_PASSWORD` をローカルと同じ値にしておくと混乱がありません。
+
+4. **Blob ストアを作成**  
+   Vercel ダッシュボードの **Storage > Blob** から「Create Blob Store」を選択し、プロジェクトに紐付けます。
+
+5. **デプロイ**  
+   すべての環境変数を設定したら Deploy を実行します。GitHub の `main` ブランチに push すると自動で再デプロイされます。
+
+---
+
+## 管理者向けの使い方
+1. **ログイン**  
+   - デプロイ後、`/admin/login` で管理者パスワードを入力するとダッシュボードへ遷移します。
+
+2. **投稿の作成**  
+   - 「新規投稿」をクリックし、タイトル・本文・公開状態を設定します。
+   - 本文エディタでは見出し・太字・斜体・下線・箇条書き・リンク・画像挿入が可能です。
+   - 画像を挿入すると Vercel Blob（ローカルでは `.data/blob-store`）にアップロードされます。
+
+3. **ドラフトと公開**  
+   - ステータスを「下書き」にすると一般ユーザーには表示されません。
+   - 「公開」を選ぶとトップページの最新一覧とアーカイブに反映され、30 日以内は自動で `New!` バッジが表示されます。
+
+4. **編集・削除**  
+   - ダッシュボードの表から投稿を選択して編集できます。削除すると一覧と Blob ファイルからも削除されます。
+
+---
+
+## 一般ユーザー向けの見え方
+- `/` トップページ：約 10 件の最新投稿をカード形式で表示。タイトルをクリックすると詳細ページへ移動します。
+- `/posts/[slug]`：投稿の本文（サニタイズ済み）と画像を閲覧できます。
+- アーカイブは公開済み投稿を日付順で並べており、過去の告知を探しやすい構成です。
+
+---
+
+## よく使う npm スクリプト
+| コマンド | 説明 |
+| --- | --- |
+| `npm run dev` | 開発サーバー (Turbopack) を起動 |
+| `npm run build` | 本番ビルドを生成 |
+| `npm run start` | ビルド済みアプリをローカルで実行 |
+| `npm run lint` | ESLint チェックを実行 |
+| `npm run test` | Jest によるドメインロジックテストを実行 |
+
+---
+
+## トラブルシューティング
+- **ログイン画面でエラーが出る**  
+  `SESSION_PASSWORD` が 32 文字未満の場合に失敗します。環境変数を確認してください。
+- **画像アップロードが失敗する**  
+  Blob トークンが設定されていない、またはアップロードサイズが 5MB を超えていないか確認してください。
+- **ローカルで画像が表示されない**  
+  `.data/blob-store` が生成されているか、`/blob/...` のアクセスが許可されているか確認してください。必要に応じて開発サーバーを再起動します。
+
+---
+
+## ライセンス
+特に明記がない限り MIT ライセンスまたは利用規約に従ってください。必要に応じて `LICENSE` を追加し、組織の方針に合わせてください。
+
+---
+
+コミュニティ全体で情報共有できるよう、フィードバックや改善案があれば Issue や Pull Request でお気軽にお知らせください。皆さまの活用をお待ちしています！
