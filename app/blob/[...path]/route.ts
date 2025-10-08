@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import mime from "mime-types";
+
+const LOCAL_ROOT = path.join(process.cwd(), ".data/blob-store");
+
+type RouteParams = {
+  params: {
+    path: string[];
+  };
+};
+
+export async function GET(_request: Request, { params }: RouteParams) {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    return NextResponse.json({ error: "NOT_AVAILABLE" }, { status: 404 });
+  }
+
+  const filePath = path.join(LOCAL_ROOT, ...params.path);
+
+  try {
+    const buffer = await readFile(filePath);
+    const contentType = mime.lookup(filePath) || "application/octet-stream";
+    return new NextResponse(buffer, {
+      headers: {
+        "Content-Type": contentType,
+        "Cache-Control": "public, max-age=60",
+      },
+    });
+  } catch {
+    return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  }
+}
