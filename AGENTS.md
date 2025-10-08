@@ -1,30 +1,32 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- `app/` hosts the Next.js App Router entrypoints. Keep shared layouts in `layout.tsx` or nested `layout.tsx` files, and place route-specific UI under route segment folders.
-- `app/globals.css` imports Tailwind CSS v4 via `@tailwindcss/postcss` and defines custom theme variables; extend tokens here when needed.
-- `public/` stores static assets such as the bundled SVG icons. Reference them with `/asset.svg` paths through `next/image`.
-- Root-level configs (`next.config.ts`, `eslint.config.mjs`, `tsconfig.json`, `postcss.config.mjs`) should only be adjusted when introducing framework-level changes to keep tooling consistent.
+- `app/` contains the App Router tree. Keep shared UI in `layout.tsx`; add route folders such as `app/board/page.tsx` for new screens.
+- `docs/requirements.md` tracks product scope. Update it alongside significant feature changes so contributors stay aligned.
+- `public/` holds static assets (SVG icons, favicons). Serve them via `next/image` or direct paths.
+- Root configs (`next.config.ts`, `eslint.config.mjs`, `tsconfig.json`, `postcss.config.mjs`) govern tooling. Discuss before modifying to avoid breaking the Vercel deployment profile.
 
 ## Build, Test, and Development Commands
-- `npm run dev` launches the development server with Turbopack at http://localhost:3000.
-- `npm run build` produces an optimized production bundle.
-- `npm run start` serves the last production build.
-- `npm run lint` runs ESLint with the Next.js Core Web Vitals ruleset; keep it passing before every push.
+- `npm run dev` launches the Turbopack dev server at http://localhost:3000.
+- `npm run build` compiles production assets; run before deploying custom changes.
+- `npm run start` serves the last build locally for smoke tests.
+- `npm run lint` enforces the Next.js Core Web Vitals ESLint ruleset. Keep a clean run before committing.
 
 ## Coding Style & Naming Conventions
-- Use TypeScript throughout; prefer strict typings and avoid `any`. Components stay in PascalCase (`ForumList.tsx`), while hooks and utilities use camelCase (`useForumFeed`).
-- Follow two-space indentation from the Next.js formatter or matching editor defaults.
-- Favor Tailwind utility classes for styling. Add reusable tokens through the inline theme in `globals.css`, and document overrides in code comments when the intent is non-obvious.
+- Use TypeScript everywhere; prefer explicit types over `any`. Components and pages use PascalCase (`AdminDashboard.tsx`); hooks/utilities use camelCase (`useNoticeBoard`).
+- Follow the repository default of two-space indentation. Prettier with the Next.js configuration will match this automatically.
+- Favor Tailwind utility classes. Extend shared design tokens in `app/globals.css` when new colors or spacing values are needed.
 
 ## Testing Guidelines
-- Automated tests are not yet configured. When adding a harness, prefer Jest + Testing Library for unit coverage and Playwright for App Router flows. Co-locate specs under `__tests__/` or alongside components (`Component.test.tsx`) and expose scripts like `npm run test`.
-- Until then, rely on `npm run lint` and targeted manual QA. Record the scenarios you exercised in your pull request description so reviewers can follow them.
+- Automated tests are not yet set up. When adding coverage, prefer Jest + Testing Library for units and Playwright for App Router flows.
+- Place specs in `__tests__/` or next to the source file (`Component.test.tsx`). Expose scripts such as `npm run test` and document any prerequisites in the README.
+- Until tooling lands, record manual QA steps in pull requests and rely on `npm run lint` as the minimum gate.
 
 ## Commit & Pull Request Guidelines
-- Current history (`1eee9ee Initial commit from Create Next App`) uses concise sentence-case subjects. Continue with clear, 72-character-or-shorter imperative lines (for example, `Add forum topic creation route`) and include bodies for context when the change is non-trivial.
-- Open pull requests with a summary, screenshots or recordings for UI updates, and references to tracked issues. Note any follow-up work and list validation steps executed locally.
+- Keep commit subjects imperative and under 72 characters (e.g., `Add notice pinning toggle`). Use bodies for rationale when the diff is non-trivial.
+- PRs should summarize scope, list validation steps, and attach screenshots or recordings for UI updates. Link related issues or checklist items when available.
 
-## Configuration & Secrets
-- Store environment-specific settings in `.env.local` (ignored by Git) and document the required variables in `README.md`.
-- Never commit secrets or generated `.next/` output. Rotate credentials immediately if accidental exposure occurs.
+## Configuration & Security Tips
+- Store secrets and credentials in `.env.local` (ignored by Git) and mirror them in Vercel Environment Variables. Rotate immediately after accidental exposure.
+- Middleware-driven basic auth for `/admin` depends on `ADMIN_USER` and `ADMIN_PASS`; confirm these exist in every environment.
+- The project relies solely on Vercel-managed services. Flag any dependency that would require additional infrastructure before merging.
