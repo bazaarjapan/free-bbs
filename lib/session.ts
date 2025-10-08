@@ -9,12 +9,19 @@ const sessionPassword = process.env.SESSION_PASSWORD;
 
 if (!sessionPassword) {
   console.warn(
-    "SESSION_PASSWORD is not set. Admin authentication will fail until it is configured.",
+    "SESSION_PASSWORD is not set. Falling back to a development password; configure a 32+ character value for production.",
+  );
+} else if (sessionPassword.length < 32) {
+  console.warn(
+    "SESSION_PASSWORD is shorter than 32 characters. Please use a longer value to satisfy iron-session requirements.",
   );
 }
 
+const fallbackPassword =
+  "insecure-development-password-1234567890"; // 40 chars for local dev
+
 const sessionOptions: SessionOptions = {
-  password: sessionPassword ?? "insecure-development-password",
+  password: sessionPassword ?? fallbackPassword,
   cookieName: "free-bbs/admin-session",
   cookieOptions: {
     secure: process.env.NODE_ENV === "production",
@@ -23,8 +30,10 @@ const sessionOptions: SessionOptions = {
   },
 };
 
-export const getSession = () =>
-  getIronSession<AdminSession>(cookies(), sessionOptions);
+export const getSession = async () => {
+  const cookieStore = await cookies();
+  return getIronSession<AdminSession>(cookieStore, sessionOptions);
+};
 
 export const requireAdminSession = async () => {
   const session = await getSession();

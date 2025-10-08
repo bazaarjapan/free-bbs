@@ -57,7 +57,14 @@ export const PostForm = ({ mode, post }: PostFormProps) => {
 
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      setError(data.error ?? "保存に失敗しました。");
+      const message =
+        data.error === "VALIDATION_ERROR" && Array.isArray(data.issues)
+          ? data.issues
+              .map((issue: { message?: string }) => issue.message)
+              .filter(Boolean)
+              .join("\n") || "入力内容を確認してください。"
+          : data.error ?? "保存に失敗しました。";
+      setError(message);
       setLoading(false);
       return;
     }
@@ -84,7 +91,10 @@ export const PostForm = ({ mode, post }: PostFormProps) => {
 
     const data = await response.json();
     const record: ImageRecord = {
-      url: data.url,
+      url:
+        typeof data.url === "string" && data.url.startsWith("/")
+          ? `${window.location.origin}${data.url}`
+          : data.url,
       blobPath: data.blobPath,
       alt: file.name,
     };

@@ -14,7 +14,10 @@ export const postPayloadSchema = z.object({
   images: z
     .array(
       z.object({
-        url: z.string().url(),
+        url: z
+          .string()
+          .url()
+          .or(z.string().regex(/^\/blob\//, "ローカル Blob パスの形式が不正です")),
         alt: z.string().trim().max(160).default(""),
         width: z.number().int().positive().optional(),
         height: z.number().int().positive().optional(),

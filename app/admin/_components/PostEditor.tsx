@@ -6,7 +6,6 @@ import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Underline from "@tiptap/extension-underline";
 import Image from "@tiptap/extension-image";
-import History from "@tiptap/extension-history";
 import Placeholder from "@tiptap/extension-placeholder";
 
 type ImageResult = {
@@ -38,7 +37,6 @@ export const PostEditor = ({
         },
       }),
       Underline,
-      History,
       Link.configure({
         openOnClick: false,
       }),
@@ -54,6 +52,7 @@ export const PostEditor = ({
     extensions,
     content: initialContent,
     autofocus: false,
+    immediatelyRender: false,
     onUpdate: ({ editor }) => {
       onChange(editor.getHTML());
     },
