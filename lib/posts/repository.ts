@@ -1,4 +1,4 @@
-import { v4 as uuid } from "uuid";
+import { randomUUID } from "node:crypto";
 import {
   applyIndexMutation,
   createSlug,
@@ -61,7 +61,7 @@ export const upsertPost = async (
   payload: PostPayload,
 ): Promise<PostRecord> => {
   const now = new Date();
-  const id = payload.id ?? uuid();
+  const id = payload.id ?? randomUUID();
   const existing = await getPostById(id);
 
   const createdAt = existing?.createdAt ?? now.toISOString();
