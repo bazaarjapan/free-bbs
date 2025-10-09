@@ -8,7 +8,13 @@ export const SiteHeader = async () => {
 
   return (
     <header className="border-b border-neutral-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-3xl items-center justify-end px-3 py-2">
+      <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-3 py-2">
+        <Link
+          href="/"
+          className="rounded px-2 py-1 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
+        >
+          お知らせフィード
+        </Link>
         {isAdmin ? (
           <nav className="flex items-center gap-3 text-xs text-neutral-700">
             <Link href="/admin" className="rounded px-2 py-1 hover:bg-neutral-100">
