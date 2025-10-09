@@ -92,6 +92,7 @@ export const writeJsonBlob = async (
     access: "public",
     contentType: "application/json",
     cacheControlMaxAge: 0,
+    addRandomSuffix: false,
   });
 };
 
@@ -133,6 +134,7 @@ export const writeBinaryBlob = async (
     token: BLOB_TOKEN,
     access,
     contentType,
+    addRandomSuffix: false,
   });
 
   return { url: result.url };
