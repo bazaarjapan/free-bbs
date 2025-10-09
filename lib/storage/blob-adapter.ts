@@ -6,7 +6,20 @@ const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
 const USE_REMOTE = Boolean(BLOB_TOKEN);
 const LOCAL_ROOT = path.join(process.cwd(), ".data/blob-store");
 
-type JsonValue = Record<string, unknown> | unknown[];
+type JsonValue = unknown;
+
+const toBuffer = (input: ArrayBuffer | Buffer | Uint8Array): Buffer => {
+  if (Buffer.isBuffer(input)) {
+    return input;
+  }
+  if (input instanceof ArrayBuffer) {
+    return Buffer.from(input);
+  }
+  if (ArrayBuffer.isView(input)) {
+    return Buffer.from(input.buffer, input.byteOffset, input.byteLength);
+  }
+  return Buffer.from(input);
+};
 
 const resolveBlob = async (pathname: string) => {
   const { blobs } = await list({
@@ -73,7 +86,7 @@ export const writeJsonBlob = async (
 
   await put(pathname, payload, {
     token: BLOB_TOKEN,
-    access: "private",
+    access: "public",
     contentType: "application/json",
     cacheControlMaxAge: 0,
   });
@@ -104,15 +117,16 @@ export const writeBinaryBlob = async (
   pathname: string,
   body: ArrayBuffer | Buffer | Uint8Array,
   contentType: string,
-  access: "private" | "public" = "private",
+  access: "public" = "public",
 ): Promise<{ url: string }> => {
   if (!USE_REMOTE) {
     const target = await ensureLocalPath(pathname);
-    await writeFile(target, Buffer.from(body));
+    const buffer = toBuffer(body);
+    await writeFile(target, buffer);
     return { url: `/blob/${pathname}` };
   }
 
-  const result = await put(pathname, body, {
+  const result = await put(pathname, toBuffer(body), {
     token: BLOB_TOKEN,
     access,
     contentType,

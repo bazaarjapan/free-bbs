@@ -31,7 +31,11 @@ export async function GET(_request: Request, context: RouteContext) {
   try {
     const buffer = await readFile(filePath);
     const contentType = mime.lookup(filePath) || "application/octet-stream";
-    return new NextResponse(buffer, {
+    const arrayBuffer = buffer.buffer.slice(
+      buffer.byteOffset,
+      buffer.byteOffset + buffer.byteLength,
+    ) as ArrayBuffer;
+    return new NextResponse(arrayBuffer, {
       headers: {
         "Content-Type": contentType,
         "Cache-Control": "public, max-age=60",

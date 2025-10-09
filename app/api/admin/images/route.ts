@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { v4 as uuid } from "uuid";
+import { randomUUID } from "node:crypto";
 import { requireAdminSession } from "@/lib/session";
 import { writeBinaryBlob } from "@/lib/storage/blob-adapter";
 
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   const buffer = Buffer.from(await file.arrayBuffer());
   const postId = formData.get("postId")?.toString() ?? "draft";
   const extension = ALLOWED_MIME.get(file.type) ?? "bin";
-  const blobPath = `images/${postId}/${uuid()}.${extension}`;
+  const blobPath = `images/${postId}/${randomUUID()}.${extension}`;
 
   const { url } = await writeBinaryBlob(
     blobPath,
