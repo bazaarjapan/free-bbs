@@ -7,28 +7,23 @@ export const SiteHeader = async () => {
   const isAdmin = Boolean(session.isAdmin);
 
   return (
-    <header className="border-b border-neutral-200 bg-white">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link href="/" className="text-lg font-semibold text-neutral-900">
-          お知らせ掲示板
-        </Link>
-        <nav className="flex items-center gap-4 text-sm text-neutral-700">
-          <Link href="/" className="hover:text-neutral-900">
-            最新投稿
-          </Link>
-          {isAdmin ? (
-            <>
-              <Link href="/admin" className="hover:text-neutral-900">
-                ダッシュボード
-              </Link>
-              <LogoutButton />
-            </>
-          ) : (
-            <Link href="/admin/login" className="hover:text-neutral-900">
-              管理者ログイン
+    <header className="border-b border-neutral-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-3xl items-center justify-end px-3 py-2">
+        {isAdmin ? (
+          <nav className="flex items-center gap-3 text-xs text-neutral-700">
+            <Link href="/admin" className="rounded px-2 py-1 hover:bg-neutral-100">
+              ダッシュボード
             </Link>
-          )}
-        </nav>
+            <LogoutButton />
+          </nav>
+        ) : (
+          <Link
+            href="/admin/login"
+            className="inline-flex items-center gap-1 rounded border border-neutral-200 px-2 py-1 text-xs text-neutral-600 transition hover:border-neutral-300 hover:text-neutral-900"
+          >
+            管理者ログイン
+          </Link>
+        )}
       </div>
     </header>
   );

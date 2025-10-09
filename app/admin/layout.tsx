@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "管理ダッシュボード | お知らせ掲示板",
+  title: "管理ダッシュボード | お知らせフィード",
 };
 
 export default function AdminLayout({

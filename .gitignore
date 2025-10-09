@@ -23,6 +23,9 @@
 # misc
 .DS_Store
 *.pem
+.sdd/
+.serena/
+AGENTS.md
 
 # debug
 npm-debug.log*

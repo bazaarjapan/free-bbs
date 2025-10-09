@@ -1,32 +1,35 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- `app/` hosts the App Router tree. Keep global UI in `app/layout.tsx`, design tokens in `app/globals.css`, and add features under `app/{route}/page.tsx`.
-- `public/` contains static assets (SVGs, favicons). Reference them via `next/image` or direct `/asset.svg` paths.
-- `docs/requirements.md` is the living scope document; update it when features change. `.sdd/` stores SDD artifacts that guide upcoming work.
-- Tests are not committed yet; place future specs in `__tests__/` or beside the target module (`Component.test.tsx`).
+- `app/` hosts the Next.js App Router tree. Pages live in `app/{route}/page.tsx`, and shared UI belongs in `app/_components/`.
+- `app/layout.tsx` defines the global shell used for iframe embedding; keep global styles in `app/globals.css`.
+- Static assets such as favicons or SVGs go in `public/` and are referenced via `/asset.svg` or `next/image`.
+- Product scope and upcoming work live in `docs/requirements.md`; systems design artefacts land in `.sdd/`.
+- Tests (when added) should sit beside the component (`Component.test.tsx`) or under `__tests__/`.
 
 ## Build, Test, and Development Commands
-- `npm run dev` — Launch the Turbopack dev server at `http://localhost:3000` with hot updates.
-- `npm run build` — Produce the production bundle; run before deploying or requesting review of release-ready work.
-- `npm run start` — Serve the last build locally for smoke testing.
-- `npm run lint` — Execute ESLint with the Next.js Core Web Vitals rules; resolve all warnings before opening a PR.
+- `npm run dev` — Launches the Turbopack dev server at `http://localhost:3000` with hot reload.
+- `npm run build` — Produces an optimized production bundle; run before release reviews.
+- `npm run start` — Serves the most recent build for smoke checks.
+- `npm run lint` — Executes ESLint with Next.js Core Web Vitals rules; resolve all warnings.
 
 ## Coding Style & Naming Conventions
-- Write strict TypeScript (`tsconfig.json` enforces `strict`); avoid `any` unless wrapped with justification.
-- Use PascalCase for components/pages (e.g., `AdminDashboard.tsx`) and camelCase for hooks or utilities (e.g., `useNoticeBoard.ts`).
-- Format with two-space indentation. Enable editor integration with Prettier/ESLint so saves match repository settings.
-- Favor Tailwind utility classes; extend shared tokens in `app/globals.css` instead of adding ad-hoc CSS.
+- TypeScript is `strict`; avoid `any` unless you document the exception.
+- Use two-space indentation and rely on ESLint/Prettier defaults; enable editor save-on-format.
+- Components and pages use PascalCase (`NoticeList.tsx`); hooks and utilities use camelCase (`useNoticeBoard.ts`).
+- Prefer Tailwind utility classes; extend shared tokens inside `app/globals.css` instead of ad-hoc CSS.
 
 ## Testing Guidelines
-- Automated testing is pending. When introducing tests, default to Jest + Testing Library for units and Playwright for App Router flows.
-- Co-locate fixtures and mocks to keep routes self-contained. Document manual QA steps in PRs until automated coverage exists.
+- Default stack: Jest + Testing Library for units, Playwright for App Router flows (to be introduced).
+- Name specs after the target (`Component.test.tsx` or `route.test.ts`).
+- Document manual QA steps in PR descriptions until automated coverage arrives.
 
 ## Commit & Pull Request Guidelines
-- Commits: imperative subject ≤72 characters (e.g., `Add notice pinning toggle`), optional body for rationale.
-- Pull requests: include summary, validation steps (`npm run lint`, manual checks), and screenshots or recordings for UI changes. Link related requirement entries or issues.
+- Commit subjects are imperative, ≤72 chars (e.g., `Refine embed layout`); add body context when it aids reviewers.
+- PRs should summarize changes, list validation (`npm run lint`, manual checks), attach relevant screenshots, and link requirement entries or issues.
+- Verify iframe sizing in Google Sites before requesting review.
 
 ## Security & Configuration Tips
-- Keep secrets in `.env.local` and mirror them in Vercel environment variables (`ADMIN_PASSWORD`, `SESSION_PASSWORD`, `POSTGRES_*`, `BLOB_*`).
-- Do not change root configs (`next.config.ts`, `eslint.config.mjs`, `tsconfig.json`, `postcss.config.mjs`) without team consensus—they define the production deployment profile.
-- Before merging admin-facing changes, confirm middleware basic auth env vars are set in all environments.
+- Keep secrets in `.env.local` and mirror them to Vercel (`ADMIN_PASSWORD`, `SESSION_PASSWORD`, `POSTGRES_*`, `BLOB_*`).
+- Avoid editing root configs (`next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `postcss.config.mjs`) without team consensus.
+- Confirm middleware basic auth environment variables are set prior to deploying admin-facing updates.
