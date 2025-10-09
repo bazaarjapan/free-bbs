@@ -1,6 +1,0 @@
-*** Update File: lib/posts/service.ts
-@@
--import { revalidatePath, revalidateTag } from "next/cache";
-+import { revalidatePath, revalidateTag } from "next/cache";
-+import { sanitizePostContent } from "./sanitize";
-*** End Patch

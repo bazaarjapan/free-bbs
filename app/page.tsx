@@ -11,7 +11,7 @@ const formatDate = (iso: string | null) => {
   }).format(new Date(iso));
 };
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const index = await loadIndex();

@@ -18,7 +18,7 @@ const formatDate = (iso: string | null) => {
   }).format(new Date(iso));
 };
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export const generateMetadata = async ({
   params,
