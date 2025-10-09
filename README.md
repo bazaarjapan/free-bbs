@@ -70,6 +70,14 @@
    | `BLOB_READ_WRITE_TOKEN` | Vercel Blob で発行した Read/Write Token |
 
    - Blob トークンは Vercel の「Storage」タブから Blob を作成して取得します。
+      ![Vercel Blob token 設定手順](asset/image01.png)
+      ![Vercel Blob ストア作成画面](asset/image02.png)
+     1. Vercel のプロジェクトで **Storage > Blob** を開き、`Create Blob Store` を選択します。
+        ![Blob ストア設定フォーム](asset/image03.png)
+     2. ストア作成後に表示される **Tokens** タブから `Generate Token` を押し、`Read/Write` 権限で発行します。
+     3. 表示されたトークン値をコピーし、`BLOB_READ_WRITE_TOKEN` に設定します（再表示不可なので安全に保管してください）。
+        ![発行された Blob トークンの確認](asset/image04.png)
+
    - 本番運用では、`SESSION_PASSWORD` と `ADMIN_PASSWORD` をローカルと同じ値にしておくと混乱がありません。
 
 4. **Blob ストアを作成**  
