@@ -53,7 +53,7 @@ export default async function PostPage({ params }: PageProps) {
             {formatDate(post.publishedAt)}
           </time>
           {isPostNew(post) && (
-            <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+            <span className="rounded bg-red-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-700">
               new
             </span>
           )}
