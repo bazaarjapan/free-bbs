@@ -23,79 +23,98 @@ export default async function Home() {
       item.publishedAt &&
       !latestIds.has(item.id),
   );
+  const publishedCount = index.items.filter(
+    (item) => item.status === "published" && Boolean(item.publishedAt),
+  ).length;
 
   return (
-    <div className="space-y-12">
-      <section className="space-y-4">
-        <h1 className="text-2xl font-semibold text-neutral-900">最新のお知らせ</h1>
+    <div className="space-y-6">
+      <section className="space-y-3">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <h1 className="text-xl font-semibold text-neutral-900">
+            最新のお知らせ
+          </h1>
+          <span className="text-xs text-neutral-500">
+            公開中 {publishedCount} 件
+          </span>
+        </div>
         {latest.length === 0 ? (
-          <p className="text-sm text-neutral-600">
+          <div className="rounded border border-dashed border-neutral-200 bg-neutral-50 px-3 py-6 text-center text-sm text-neutral-600">
             まだ公開されたお知らせはありません。
-          </p>
-        ) : (
-          <div className="grid gap-4">
-            {latest.map((post) => (
-              <article
-                key={post.id}
-                className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md"
-              >
-                <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
-                  <time dateTime={post.publishedAt ?? undefined}>
-                    {formatDate(post.publishedAt)}
-                  </time>
-                  {isPostNew(post) && (
-                    <span className="rounded bg-blue-100 px-2 py-0.5 text-blue-700">
-                      New!
-                    </span>
-                  )}
-                </div>
-                <h2 className="mt-2 text-lg font-semibold text-neutral-900">
-                  <Link href={`/posts/${post.slug}`} className="hover:underline">
-                    {post.title}
-                  </Link>
-                </h2>
-                <p className="mt-2 text-sm text-neutral-600">{post.excerpt}</p>
-              </article>
-            ))}
           </div>
+        ) : (
+          <ol className="space-y-3">
+            {latest.map((post) => (
+              <li
+                key={post.id}
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-3 shadow-sm transition hover:border-blue-200"
+              >
+                <Link
+                  href={`/posts/${post.slug}`}
+                  className="group block space-y-2"
+                >
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                    <h2 className="text-sm font-semibold text-neutral-900 transition group-hover:text-blue-600">
+                      {post.title}
+                    </h2>
+                    <div className="flex items-center gap-2 text-[11px] text-neutral-500">
+                      <time dateTime={post.publishedAt ?? undefined}>
+                        {formatDate(post.publishedAt)}
+                      </time>
+                      {isPostNew(post) && (
+                        <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+                          new
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-neutral-600">
+                    {post.excerpt}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ol>
         )}
       </section>
 
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-neutral-900">
+      <section>
+        <details className="rounded-lg border border-neutral-200 bg-white shadow-sm transition open:shadow-md">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-neutral-800">
             アーカイブ
-          </h2>
-          <span className="text-xs text-neutral-500">
-            全 {archive.length + latest.length} 件
-          </span>
-        </div>
-        {archive.length === 0 ? (
-          <p className="text-sm text-neutral-600">
-            過去のお知らせはまだありません。
-          </p>
-        ) : (
-          <ul className="divide-y divide-neutral-200 rounded border border-neutral-200 bg-white">
-            {archive.map((post) => (
-              <li key={post.id} className="px-4 py-3">
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                  <Link
-                    href={`/posts/${post.slug}`}
-                    className="font-medium text-neutral-900 hover:underline"
-                  >
-                    {post.title}
-                  </Link>
-                  <time
-                    className="text-xs text-neutral-500"
-                    dateTime={post.publishedAt ?? undefined}
-                  >
-                    {formatDate(post.publishedAt)}
-                  </time>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+            <span className="text-xs font-normal text-neutral-500">
+              全 {archive.length + latest.length} 件
+            </span>
+          </summary>
+          <div className="border-t border-neutral-100">
+            {archive.length === 0 ? (
+              <p className="px-3 py-4 text-xs text-neutral-600">
+                過去のお知らせはまだありません。
+              </p>
+            ) : (
+              <ul className="divide-y divide-neutral-100">
+                {archive.map((post) => (
+                  <li key={post.id} className="px-3 py-2">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                      <Link
+                        href={`/posts/${post.slug}`}
+                        className="text-sm font-medium text-neutral-900 transition hover:text-blue-600"
+                      >
+                        {post.title}
+                      </Link>
+                      <time
+                        className="text-xs text-neutral-500"
+                        dateTime={post.publishedAt ?? undefined}
+                      >
+                        {formatDate(post.publishedAt)}
+                      </time>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
       </section>
     </div>
   );

@@ -20,7 +20,7 @@ export const LogoutButton = () => {
       type="button"
       onClick={handleClick}
       disabled={pending}
-      className="rounded border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
+      className="rounded border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {pending ? "ログアウト中…" : "ログアウト"}
     </button>

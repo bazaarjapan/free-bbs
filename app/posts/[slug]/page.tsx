@@ -31,7 +31,7 @@ export const generateMetadata = async ({
   }
 
   return {
-    title: `${post.title} | お知らせ掲示板`,
+    title: `${post.title} | お知らせフィード`,
     description: post.excerpt,
   };
 };
@@ -46,21 +46,19 @@ export default async function PostPage({ params }: PageProps) {
   }
 
   return (
-    <article className="mx-auto max-w-3xl space-y-6 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+    <article className="mx-auto max-w-3xl space-y-5 rounded-lg border border-neutral-200 bg-white px-4 py-5 shadow-sm">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
           <time dateTime={post.publishedAt ?? undefined}>
             {formatDate(post.publishedAt)}
           </time>
           {isPostNew(post) && (
-            <span className="rounded bg-blue-100 px-2 py-0.5 text-blue-700">
-              New!
+            <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+              new
             </span>
           )}
         </div>
-        <h1 className="text-2xl font-semibold text-neutral-900">
-          {post.title}
-        </h1>
+        <h1 className="text-xl font-semibold text-neutral-900">{post.title}</h1>
       </header>
       <section
         className="post-body space-y-4 text-neutral-800"

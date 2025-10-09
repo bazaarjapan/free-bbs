@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "お知らせ掲示板",
+  title: "お知らせフィード",
   description:
-    "最新10件を強調表示し、管理者だけが投稿を更新できるシンプルなお知らせ掲示板。",
+    "最新情報をシンプルかつコンパクトに表示する公開向けフィードです。",
 };
 
 export default async function RootLayout({
@@ -29,14 +29,9 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} bg-neutral-50 text-neutral-900 antialiased`}
       >
-        <div className="min-h-screen">
+        <div className="min-h-screen bg-white">
           <SiteHeader />
-          <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
-          <footer className="border-t border-neutral-200 bg-white">
-            <div className="mx-auto max-w-5xl px-4 py-4 text-sm text-neutral-500">
-              © {new Date().getFullYear()} お知らせ掲示板
-            </div>
-          </footer>
+          <main className="mx-auto w-full max-w-3xl px-3 py-6">{children}</main>
         </div>
       </body>
     </html>
