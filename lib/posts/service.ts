@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from "next/cache";
+import { sanitizePostContent } from "./sanitize";
 import {
   deletePost,
   getIndex,
