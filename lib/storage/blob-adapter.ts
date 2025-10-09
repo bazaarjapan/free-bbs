@@ -51,7 +51,14 @@ const readLocalJson = async <T>(pathname: string): Promise<T | null> => {
   }
 };
 
-export const readJsonBlob = async <T>(pathname: string): Promise<T | null> => {
+type ReadOptions = {
+  tags?: string[];
+};
+
+export const readJsonBlob = async <T>(
+  pathname: string,
+  options: ReadOptions = {},
+): Promise<T | null> => {
   if (!USE_REMOTE) {
     return readLocalJson<T>(pathname);
   }
@@ -63,7 +70,10 @@ export const readJsonBlob = async <T>(pathname: string): Promise<T | null> => {
 
   const response = await fetch(blob.downloadUrl, {
     cache: "no-store",
-    next: { revalidate: 0 },
+    next: {
+      revalidate: 0,
+      tags: options.tags,
+    },
   });
   if (!response.ok) {
     if (response.status === 404) {

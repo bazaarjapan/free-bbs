@@ -13,11 +13,15 @@ import { readJsonBlob, writeJsonBlob, deleteBlob } from "@/lib/storage/blob-adap
 import { PostPayload } from "./validation";
 
 const POSTS_INDEX_PATH = "posts/index.json";
+const POSTS_INDEX_TAG = `blob:${POSTS_INDEX_PATH}`;
 const POST_PATH = (id: string) => `posts/${id}.json`;
+const POST_TAG = (id: string) => `blob:${POST_PATH(id)}`;
 
 const ensureIndex = async (): Promise<IndexFile> => {
   const index =
-    (await readJsonBlob<IndexFile>(POSTS_INDEX_PATH)) ?? emptyIndex();
+    (await readJsonBlob<IndexFile>(POSTS_INDEX_PATH, {
+      tags: [POSTS_INDEX_TAG],
+    })) ?? emptyIndex();
   return {
     ...index,
     items: index.items ?? [],
@@ -29,7 +33,11 @@ export const getIndex = async (): Promise<IndexFile> => ensureIndex();
 export const getPostById = async (
   id: string,
 ): Promise<PostRecord | null> => {
-  return (await readJsonBlob<PostRecord>(POST_PATH(id))) ?? null;
+  return (
+    (await readJsonBlob<PostRecord>(POST_PATH(id), {
+      tags: [POST_TAG(id)],
+    })) ?? null
+  );
 };
 
 export const getPostBySlug = async (
@@ -119,3 +127,6 @@ export const deletePost = async (id: string): Promise<void> => {
 
   await writeJsonBlob(POSTS_INDEX_PATH, nextIndex);
 };
+
+export const POSTS_INDEX_CACHE_TAG = POSTS_INDEX_TAG;
+export const postCacheTag = (id: string) => POST_TAG(id);
