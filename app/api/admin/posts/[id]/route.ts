@@ -11,10 +11,10 @@ type RouteContext = {
   params: RouteParams | Promise<RouteParams>;
 };
 
-const resolveParams = async (
+const resolveParams = (
   params: RouteParams | Promise<RouteParams>,
 ): Promise<RouteParams> => {
-  return await params;
+  return Promise.resolve(params);
 };
 
 export async function PUT(request: Request, context: RouteContext) {
