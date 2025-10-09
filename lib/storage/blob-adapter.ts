@@ -61,7 +61,10 @@ export const readJsonBlob = async <T>(pathname: string): Promise<T | null> => {
     return null;
   }
 
-  const response = await fetch(blob.downloadUrl);
+  const response = await fetch(blob.downloadUrl, {
+    cache: "no-store",
+    next: { revalidate: 0 },
+  });
   if (!response.ok) {
     if (response.status === 404) {
       return null;

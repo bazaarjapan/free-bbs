@@ -13,7 +13,7 @@ export const SiteHeader = async () => {
           href="/"
           className="rounded px-2 py-1 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
         >
-          トップへ
+          トップ
         </Link>
         {isAdmin ? (
           <nav className="flex items-center gap-3 text-xs text-neutral-700">
