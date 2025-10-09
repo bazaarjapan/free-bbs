@@ -31,14 +31,9 @@ export default async function Home() {
     <div className="space-y-6">
       <section className="space-y-3">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-neutral-900">
-              お知らせフィード
-            </h1>
-            <p className="text-xs text-neutral-500">
-              最新 {latest.length} 件をまとめたトップページです。
-            </p>
-          </div>
+          <span className="text-xl font-semibold text-neutral-900">
+            最新のお知らせ
+          </span>
           <span className="text-xs text-neutral-500">
             公開中 {publishedCount} 件
           </span>
@@ -88,7 +83,7 @@ export default async function Home() {
           <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-neutral-800">
             過去のお知らせ
             <span className="text-xs font-normal text-neutral-500">
-              10件以降 {archive.length} 件
+              10件目以降 {archive.length} 件
             </span>
           </summary>
           <div className="border-t border-neutral-100">
