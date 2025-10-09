@@ -19,6 +19,7 @@ const formatDate = (iso: string | null) => {
 };
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const generateMetadata = async ({
   params,

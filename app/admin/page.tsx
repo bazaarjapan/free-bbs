@@ -5,6 +5,7 @@ import { loadIndex } from "@/lib/posts/service";
 import { DeletePostButton } from "./_components/DeletePostButton";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 const formatDateTime = (iso: string | null) => {
   if (!iso) return "未公開";
