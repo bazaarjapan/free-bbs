@@ -3,20 +3,29 @@ import { ZodError } from "zod";
 import { requireAdminSession } from "@/lib/session";
 import { removePost, savePost } from "@/lib/posts/service";
 
+type RouteParams = {
+  id: string;
+};
+
 type RouteContext = {
-  params: {
-    id: string;
-  };
+  params: RouteParams | Promise<RouteParams>;
+};
+
+const resolveParams = async (
+  params: RouteParams | Promise<RouteParams>,
+): Promise<RouteParams> => {
+  return await params;
 };
 
 export async function PUT(request: Request, context: RouteContext) {
   await requireAdminSession();
+  const { id } = await resolveParams(context.params);
   const payload = await request.json().catch(() => ({}));
 
   try {
     const post = await savePost({
       ...payload,
-      id: context.params.id,
+      id,
     });
     return NextResponse.json({ post });
   } catch (error) {
@@ -34,6 +43,7 @@ export async function PUT(request: Request, context: RouteContext) {
 
 export async function DELETE(_request: Request, context: RouteContext) {
   await requireAdminSession();
-  await removePost(context.params.id);
+  const { id } = await resolveParams(context.params);
+  await removePost(id);
   return NextResponse.json({ ok: true });
 }
